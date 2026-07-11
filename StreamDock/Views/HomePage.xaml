@@ -1,0 +1,79 @@
+<Page
+    x:Class="StreamDock.Views.HomePage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:controls="using:StreamDock.Controls"
+    xmlns:models="using:StreamDock.Models"
+    mc:Ignorable="d"
+    Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+
+    <Grid Padding="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Top App Bar -->
+        <Grid Grid.Row="0" Margin="0,0,0,24">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <!-- App Brand -->
+            <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                <FontIcon Glyph="&#xEB9D;" FontSize="24" Foreground="{ThemeResource AccentFillColorDefaultBrush}"/>
+                <TextBlock Text="StreamDock" Style="{ThemeResource TitleTextBlockStyle}" FontWeight="Bold" VerticalAlignment="Center"/>
+            </StackPanel>
+
+            <!-- Actions Bar -->
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <Button Click="AddApp_Click" Style="{ThemeResource AccentButtonStyle}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <FontIcon Glyph="&#xE710;" FontSize="14"/>
+                        <TextBlock Text="Add Application"/>
+                    </StackPanel>
+                </Button>
+                
+                <Button Click="Settings_Click" Style="{ThemeResource DefaultButtonStyle}">
+                    <FontIcon Glyph="&#xE713;" FontSize="16"/>
+                </Button>
+            </StackPanel>
+        </Grid>
+
+        <!-- Main Display Content Grid -->
+        <Grid Grid.Row="1">
+            <!-- Empty State View -->
+            <Grid x:Name="EmptyStateView" 
+                  Visibility="{x:Bind GetVisibility(ViewModel.IsEmptyState), Mode=OneWay}" 
+                  HorizontalAlignment="Center" 
+                  VerticalAlignment="Center">
+                <StackPanel Spacing="16" HorizontalAlignment="Center">
+                    <Border Width="80" Height="80" CornerRadius="40" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" HorizontalAlignment="Center">
+                        <FontIcon Glyph="&#xE71B;" FontSize="36" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                    </Border>
+                    <TextBlock Text="Welcome to StreamDock" Style="{ThemeResource TitleTextBlockStyle}" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                    <TextBlock Text="Create a standalone desktop shortcut for any website URL." Style="{ThemeResource BodyTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" HorizontalAlignment="Center"/>
+                    <Button Content="Add Your First Application" Click="AddApp_Click" Style="{ThemeResource AccentButtonStyle}" HorizontalAlignment="Center" Margin="0,8,0,0"/>
+                </StackPanel>
+            </Grid>
+
+            <!-- Applications Grid View -->
+            <GridView x:Name="AppsGridView" 
+                      Visibility="{x:Bind GetInverseVisibility(ViewModel.IsEmptyState), Mode=OneWay}"
+                      ItemsSource="{x:Bind ViewModel.Applications, Mode=OneWay}"
+                      SelectionMode="None"
+                      Padding="0,0,0,16">
+                <GridView.ItemTemplate>
+                    <DataTemplate x:DataType="models:AppModel">
+                        <controls:AppCard App="{x:Bind}" 
+                                          OpenRequested="AppCard_OpenRequested" 
+                                          DeleteRequested="AppCard_DeleteRequested"/>
+                    </DataTemplate>
+                </GridView.ItemTemplate>
+            </GridView>
+        </Grid>
+    </Grid>
+</Page>
