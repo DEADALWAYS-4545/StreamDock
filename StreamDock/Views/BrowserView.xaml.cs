@@ -27,8 +27,15 @@ namespace StreamDock.Views
         {
             if (ViewModel != null)
             {
-                await ViewModel.InitializeAsync(BrowserWebView, profilePath, initialUrl, cancellationToken);
+                ViewModel.IsLoading = true;
+                await ViewModel.Engine.InitializeAsync(BrowserWebView, profilePath, cancellationToken);
+                ViewModel.Navigate(initialUrl);
             }
+        }
+
+        public void Cleanup()
+        {
+            BrowserWebView?.Close();
         }
     }
 }

@@ -17,7 +17,7 @@ namespace StreamDock.ViewModels
         private readonly IAppRepository _appRepository;
         private readonly INavigationService _navigationService;
         private readonly IBrowserStateService _browserStateService;
-        private readonly IServiceProvider _serviceProvider;
+        private readonly IBrowserTabFactory _tabFactory;
 
         [ObservableProperty]
         private AppModel? _app;
@@ -79,12 +79,12 @@ namespace StreamDock.ViewModels
             IAppRepository appRepository,
             INavigationService navigationService,
             IBrowserStateService browserStateService,
-            IServiceProvider serviceProvider)
+            IBrowserTabFactory tabFactory)
         {
             _appRepository = appRepository;
             _navigationService = navigationService;
             _browserStateService = browserStateService;
-            _serviceProvider = serviceProvider;
+            _tabFactory = tabFactory;
         }
 
         public async Task InitializeAsync(Guid appId, CancellationToken cancellationToken = default)
@@ -106,7 +106,7 @@ namespace StreamDock.ViewModels
                 SessionId = session.SessionId;
 
                 // Create a single tab for Phase 7
-                var tab = _serviceProvider.GetRequiredService<BrowserTabViewModel>();
+                var tab = _tabFactory.CreateTab();
                 tab.PropertyChanged += ActiveTab_PropertyChanged;
                 Tabs.Add(tab);
                 ActiveTab = tab;
@@ -261,6 +261,11 @@ namespace StreamDock.ViewModels
 
         public void Cleanup()
         {
+            if (ActiveTab != null)
+            {
+                ActiveTab.PropertyChanged -= ActiveTab_PropertyChanged;
+            }
+
             foreach (var tab in Tabs)
             {
                 tab.Cleanup();

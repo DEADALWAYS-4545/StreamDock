@@ -7,6 +7,11 @@ The roadmap provides direction for future development and tracks implementation 
 
 ---
 
+> [!NOTE]
+> **Out-of-Order Execution**: Phases 6 (Browser Profiles) and 7 (Browser Foundation) were completed ahead of schedule (before Phases 1-5). This decision was made to establish a robust, profile-isolated browser architecture early, ensuring that upcoming UI and database work (Phases 1-5) can safely integrate with a stable browser foundation without incurring architectural debt.
+
+---
+
 # Phase 0: Foundation Cleanup (Completed)
 **Goals:**
 - Archive obsolete design documentation.

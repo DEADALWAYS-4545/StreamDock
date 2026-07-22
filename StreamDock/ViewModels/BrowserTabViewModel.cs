@@ -5,13 +5,12 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using StreamDock.Models;
 using StreamDock.Services;
-using Microsoft.UI.Xaml.Controls;
 
 namespace StreamDock.ViewModels
 {
     public partial class BrowserTabViewModel : ObservableObject
     {
-        private readonly IBrowserEngine _browserEngine;
+        public IBrowserEngine Engine { get; }
         private readonly ISearchProviderService _searchProvider;
 
         [ObservableProperty]
@@ -34,22 +33,17 @@ namespace StreamDock.ViewModels
 
         public BrowserTabViewModel(IBrowserEngine browserEngine, ISearchProviderService searchProvider)
         {
-            _browserEngine = browserEngine;
+            Engine = browserEngine;
             _searchProvider = searchProvider;
 
-            _browserEngine.SourceChanged += OnEngineSourceChanged;
-            _browserEngine.DocumentTitleChanged += OnEngineDocumentTitleChanged;
-            _browserEngine.HistoryChanged += OnEngineHistoryChanged;
-            _browserEngine.NavigationStarting += OnEngineNavigationStarting;
-            _browserEngine.NavigationCompleted += OnEngineNavigationCompleted;
+            Engine.SourceChanged += OnEngineSourceChanged;
+            Engine.DocumentTitleChanged += OnEngineDocumentTitleChanged;
+            Engine.HistoryChanged += OnEngineHistoryChanged;
+            Engine.NavigationStarting += OnEngineNavigationStarting;
+            Engine.NavigationCompleted += OnEngineNavigationCompleted;
         }
 
-        public async Task InitializeAsync(WebView2 webView, string profilePath, string initialUrl, CancellationToken cancellationToken = default)
-        {
-            IsLoading = true;
-            await _browserEngine.InitializeAsync(webView, profilePath, cancellationToken);
-            Navigate(initialUrl);
-        }
+
 
         [RelayCommand]
         public void Navigate(string url)
@@ -66,29 +60,29 @@ namespace StreamDock.ViewModels
                 target = _searchProvider.NormalizeUrl(target);
             }
 
-            _browserEngine.Navigate(target);
+            Engine.Navigate(target);
         }
 
         [RelayCommand]
-        public void GoBack() => _browserEngine.GoBack();
+        public void GoBack() => Engine.GoBack();
 
         [RelayCommand]
-        public void GoForward() => _browserEngine.GoForward();
+        public void GoForward() => Engine.GoForward();
 
         [RelayCommand]
-        public void Reload() => _browserEngine.Reload();
+        public void Reload() => Engine.Reload();
 
         [RelayCommand]
-        public void Stop() => _browserEngine.Stop();
+        public void Stop() => Engine.Stop();
 
         public void Cleanup()
         {
-            _browserEngine.SourceChanged -= OnEngineSourceChanged;
-            _browserEngine.DocumentTitleChanged -= OnEngineDocumentTitleChanged;
-            _browserEngine.HistoryChanged -= OnEngineHistoryChanged;
-            _browserEngine.NavigationStarting -= OnEngineNavigationStarting;
-            _browserEngine.NavigationCompleted -= OnEngineNavigationCompleted;
-            _browserEngine.Cleanup();
+            Engine.SourceChanged -= OnEngineSourceChanged;
+            Engine.DocumentTitleChanged -= OnEngineDocumentTitleChanged;
+            Engine.HistoryChanged -= OnEngineHistoryChanged;
+            Engine.NavigationStarting -= OnEngineNavigationStarting;
+            Engine.NavigationCompleted -= OnEngineNavigationCompleted;
+            Engine.Cleanup();
         }
 
         private void OnEngineSourceChanged(object? sender, string url)

@@ -12,6 +12,8 @@ namespace StreamDock.Services
     {
         private readonly IBrowserEnvironmentManager _environmentManager;
         private WebView2? _webView;
+        private Windows.Foundation.TypedEventHandler<WebView2, CoreWebView2InitializedEventArgs>? _initializedHandler;
+        private Windows.Foundation.TypedEventHandler<WebView2, Microsoft.Web.WebView2.Core.CoreWebView2ProcessFailedEventArgs>? _processFailedHandler;
 
         public event EventHandler<string>? SourceChanged;
         public event EventHandler<string>? DocumentTitleChanged;
@@ -33,8 +35,11 @@ namespace StreamDock.Services
                 var env = await _environmentManager.GetOrCreateEnvironmentAsync(profilePath, cancellationToken);
                 cancellationToken.ThrowIfCancellationRequested();
 
-                _webView.CoreWebView2Initialized += (s, e) => StreamDock.Diagnostics.Logger.Log($"[WebView2BrowserEngine] CoreWebView2Initialized: {(e.Exception?.Message ?? "Success")}");
-                _webView.CoreProcessFailed += (s, e) => StreamDock.Diagnostics.Logger.Log($"[WebView2BrowserEngine] WebView2.CoreProcessFailed: ProcessFailedKind={e.ProcessFailedKind}, Reason={e.Reason}");
+                _initializedHandler = (s, e) => StreamDock.Diagnostics.Logger.Log($"[WebView2BrowserEngine] CoreWebView2Initialized: {(e.Exception?.Message ?? "Success")}");
+                _processFailedHandler = (s, e) => StreamDock.Diagnostics.Logger.Log($"[WebView2BrowserEngine] WebView2.CoreProcessFailed: ProcessFailedKind={e.ProcessFailedKind}, Reason={e.Reason}");
+
+                _webView.CoreWebView2Initialized += _initializedHandler;
+                _webView.CoreProcessFailed += _processFailedHandler;
 
                 await _webView.EnsureCoreWebView2Async(env);
 
@@ -114,6 +119,11 @@ namespace StreamDock.Services
                     _webView.CoreWebView2.DocumentTitleChanged -= CoreWebView2_DocumentTitleChanged;
                     _webView.CoreWebView2.HistoryChanged -= CoreWebView2_HistoryChanged;
                     _webView.CoreWebView2.NavigationCompleted -= CoreWebView2_NavigationCompleted;
+                    
+                    if (_initializedHandler != null)
+                        _webView.CoreWebView2Initialized -= _initializedHandler;
+                    if (_processFailedHandler != null)
+                        _webView.CoreProcessFailed -= _processFailedHandler;
                 }
                 catch (Exception ex)
                 {

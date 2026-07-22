@@ -37,6 +37,7 @@ namespace StreamDock.Data
             services.AddSingleton<IBrowserEnvironmentManager, BrowserEnvironmentManager>();
             services.AddTransient<IBrowserEngine, WebView2BrowserEngine>();
             services.AddTransient<IBrowserProfileService, BrowserProfileService>();
+            services.AddSingleton<IBrowserTabFactory, BrowserTabFactory>();
             services.AddSingleton<ISettingsService, SettingsService>();
             services.AddSingleton<IThemeService, ThemeService>();
             services.AddSingleton<IDispatcherService, DispatcherService>();
