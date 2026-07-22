@@ -3,6 +3,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using StreamDock.Data;
 using StreamDock.ViewModels;
+using StreamDock.Services;
 using System;
 using Microsoft.EntityFrameworkCore;
 
@@ -16,7 +17,7 @@ namespace StreamDock
     public partial class App : Application
     {
         public static IHost Host { get; private set; } = null!;
-        private Window? _window;
+        public static Window? MainWindow { get; private set; }
 
         public App()
         {
@@ -46,8 +47,16 @@ namespace StreamDock
 
                     // Register ViewModels
                     services.AddTransient<HomeViewModel>();
-                    services.AddTransient<AddAppViewModel>();
-                    services.AddTransient<BrowserViewModel>();
+                    services.AddTransient<AppDialogViewModel>();
+                    services.AddTransient<MoveToFolderViewModel>();
+                    services.AddTransient<CreateFolderViewModel>();
+                    services.AddTransient<BrowserExperienceViewModel>();
+                    services.AddTransient<BrowserTabViewModel>();
+                    services.AddTransient<BrowserProfileDialogViewModel>();
+
+                    // Register Services
+                    services.AddSingleton<IBrowserStateService, BrowserStateService>();
+                    services.AddSingleton<ISearchProviderService, GoogleSearchProvider>();
 
                     // Register main window
                     services.AddSingleton<MainWindow>();
@@ -82,8 +91,8 @@ namespace StreamDock
 #endif
 
             // Show main window
-            _window = Host.Services.GetRequiredService<MainWindow>();
-            _window.Activate();
+            MainWindow = Host.Services.GetRequiredService<MainWindow>();
+            MainWindow.Activate();
         }
     }
 }

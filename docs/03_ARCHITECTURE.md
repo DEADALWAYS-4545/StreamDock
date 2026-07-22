@@ -262,6 +262,8 @@ Widget System
 
 Future systems should integrate as additional modules rather than requiring changes to existing architecture.
 
+*(Note: For the architectural blueprint covering the UI/UX expansion of the Home screen, including folders, drag-and-drop state sync, and fast search, see [11_HOME_EXPERIENCE.md](11_HOME_EXPERIENCE.md))*
+
 ---
 
 # Communication Rules

@@ -11,15 +11,18 @@ namespace StreamDock.Services
         private readonly IAppRepository _appRepository;
         private readonly IMetadataCacheRepository _metadataCacheRepository;
         private readonly IImageCacheService _imageCacheService;
+        private readonly IBrowserProfileService _browserProfileService;
 
         public AppCreationService(
             IAppRepository appRepository,
             IMetadataCacheRepository metadataCacheRepository,
-            IImageCacheService imageCacheService)
+            IImageCacheService imageCacheService,
+            IBrowserProfileService browserProfileService)
         {
             _appRepository = appRepository;
             _metadataCacheRepository = metadataCacheRepository;
             _imageCacheService = imageCacheService;
+            _browserProfileService = browserProfileService;
         }
 
         public async Task<AppModel> CreateApplicationAsync(string targetUrl, string? displayName = null, string? description = null, string? iconImageUrl = null, string? coverImageUrl = null, string? accentColorHex = null, CancellationToken cancellationToken = default)
@@ -40,9 +43,7 @@ namespace StreamDock.Services
             var appId = Guid.NewGuid();
             var profileId = Guid.NewGuid();
 
-            try
-            {
-                // 1. Download and Cache Remote Images via ImageCacheService
+            // 1. Download and Cache Remote Images via ImageCacheService
                 // Cache paths stored in database are RELATIVE (e.g. Cache/Icons/<hash>.png)
                 string localIconRelativePath = string.Empty;
                 if (!string.IsNullOrWhiteSpace(iconImageUrl))
@@ -64,27 +65,22 @@ namespace StreamDock.Services
                     }
                 }
 
-                // 2. Build AppModel and BrowserProfileModel
+                var defaultProfile = await _browserProfileService.GetOrCreateDefaultProfileAsync(cancellationToken)
+                    ?? throw new InvalidOperationException("Failed to resolve a default Browser Profile.");
+                
                 var app = new AppModel
                 {
                     Id = appId,
                     DisplayName = string.IsNullOrWhiteSpace(displayName) ? uriResult.Host : displayName.Trim(),
                     OriginalUrl = targetUrl,
                     ResolvedUrl = targetUrl, // Standard redirect checks already set resolved targets
-                    Description = description,
+                    Description = description ?? string.Empty,
                     IconPath = localIconRelativePath,
                     CoverImagePath = localCoverRelativePath,
-                    AccentColorHex = accentColorHex,
+                    AccentColorHex = accentColorHex ?? string.Empty,
                     CreatedDate = DateTime.UtcNow,
                     ModifiedDate = DateTime.UtcNow,
-                    BrowserProfile = new BrowserProfileModel
-                    {
-                        Id = profileId,
-                        ApplicationId = appId,
-                        ProfilePath = appId.ToString(),
-                        CreatedDate = DateTime.UtcNow,
-                        ModifiedDate = DateTime.UtcNow
-                    }
+                    BrowserProfileId = defaultProfile.Id
                 };
 
                 // 3. Persist Application
@@ -96,10 +92,10 @@ namespace StreamDock.Services
                     Id = Guid.NewGuid(),
                     ApplicationId = appId,
                     DiscoveredTitle = app.DisplayName,
-                    DiscoveredDescription = app.Description,
+                    DiscoveredDescription = app.Description ?? string.Empty,
                     DiscoveredIconPath = localIconRelativePath,
                     DiscoveredCoverImagePath = localCoverRelativePath,
-                    DiscoveredAccentColorHex = accentColorHex,
+                    DiscoveredAccentColorHex = accentColorHex ?? string.Empty,
                     DiscoveryDate = DateTime.UtcNow,
                     MetadataVersion = 1
                 };
@@ -107,11 +103,6 @@ namespace StreamDock.Services
                 await _metadataCacheRepository.AddOrUpdateAsync(cache, cancellationToken);
 
                 return app;
-            }
-            catch (Exception ex)
-            {
-                throw;
-            }
         }
     }
 }

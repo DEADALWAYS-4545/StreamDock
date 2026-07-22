@@ -51,6 +51,7 @@ Public Release: ⬜ Not Started
 ✅ Browser Profiles (Isolated user data folders)
 ✅ Internal Navigation (NavigationService and Frame management)
 ✅ Logging System (Permanent file-based debug.log)
+✅ Settings System (Theme, Default Zoom, Clear Cache, Developer tools, About page)
 
 ---
 
@@ -68,8 +69,6 @@ None
 
 ## Planned
 
-Settings
-
 Import / Export
 
 Backup / Restore
@@ -80,7 +79,7 @@ Backup / Restore
 
 Privacy Shields
 
-Folders
+Folders (See [11_HOME_EXPERIENCE.md](11_HOME_EXPERIENCE.md))
 
 SteamGridDB
 
@@ -104,7 +103,7 @@ Multiple Windows
 
 # Current Focus
  
-Polish Browser UI, fix intermittent connection issues, and refine AppCard aesthetics.
+Phase 0 Foundation Cleanup is complete. Transitioning to Phase 1 Database implementation.
  
 ---
  
@@ -136,13 +135,13 @@ v0.1.0
  
 Latest Commit:
  
-Commit: N/A (Git not installed)
+Pushed to origin (main)
  
 ---
  
 # Next Milestone
  
-Settings page, Backup/Restore, and visual polish.
+Phase 1: Database & Persistence (Adding Folders, Pinned Ordering).
 
 ---
 

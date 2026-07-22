@@ -138,6 +138,8 @@ Future versions should support:
 
 These features should integrate naturally without requiring major architectural changes.
 
+For detailed design specifications regarding the ultimate Home dashboard experience (including folders, Top Apps launcher, and visual layouts), see [11_HOME_EXPERIENCE.md](11_HOME_EXPERIENCE.md).
+
 Privacy & Security
 
 StreamDock should eventually include an integrated privacy system ("Shields") capable of blocking advertisements, trackers and other unwanted web content.

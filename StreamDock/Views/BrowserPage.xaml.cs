@@ -1,22 +1,24 @@
 using System;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Navigation;
 using Microsoft.Extensions.DependencyInjection;
 using StreamDock.ViewModels;
+using StreamDock.Models;
+using System.Threading;
 
 namespace StreamDock.Views
 {
-    public partial class BrowserPage : Page
+    public sealed partial class BrowserPage : Page
     {
-        public BrowserViewModel ViewModel { get; }
+        public BrowserExperienceViewModel ViewModel { get; }
 
         public BrowserPage()
         {
             this.InitializeComponent();
-
-            // Resolve BrowserViewModel from DI container
-            ViewModel = App.Host.Services.GetRequiredService<BrowserViewModel>();
+            ViewModel = App.Host.Services.GetRequiredService<BrowserExperienceViewModel>();
+            this.NavigationCacheMode = NavigationCacheMode.Required;
         }
 
         protected override async void OnNavigatedTo(NavigationEventArgs e)
@@ -25,44 +27,27 @@ namespace StreamDock.Views
 
             if (e.Parameter is Guid appId)
             {
-                await ViewModel.InitializeAsync(MyWebView, appId);
-            }
-            else
-            {
-                ViewModel.ErrorMessage = "Invalid application navigation context.";
+                if (ViewModel.App?.Id != appId)
+                {
+                    await ViewModel.InitializeAsync(appId, CancellationToken.None);
+                    if (ViewModel.App != null && ViewModel.App.BrowserProfile != null)
+                    {
+                        await TabBrowserView.InitializeTabAsync(ViewModel.App.BrowserProfile.ProfilePath, ViewModel.App.ResolvedUrl, CancellationToken.None);
+                    }
+                }
             }
         }
 
-        protected override void OnNavigatingFrom(NavigatingCancelEventArgs e)
-        {
-            base.OnNavigatingFrom(e);
-            
-            // Clean up and release WebView2 instances to prevent memory leaks
-            ViewModel.Cleanup();
-        }
-
-        private void UrlInput_KeyDown(object sender, Microsoft.UI.Xaml.Input.KeyRoutedEventArgs e)
+        private void AddressTextBox_KeyUp(object sender, KeyRoutedEventArgs e)
         {
             if (e.Key == Windows.System.VirtualKey.Enter)
             {
-                ViewModel.NavigateToUrlCommand.Execute(null);
+                if (sender is TextBox textBox)
+                {
+                    ViewModel.NavigateToUrlCommand.Execute(textBox.Text);
+                }
                 e.Handled = true;
             }
-        }
-
-        private Visibility GetVisibility(bool value)
-        {
-            return value ? Visibility.Visible : Visibility.Collapsed;
-        }
-
-        private Visibility GetInverseVisibility(bool value)
-        {
-            return value ? Visibility.Collapsed : Visibility.Visible;
-        }
-
-        private Visibility GetVisibility(string text)
-        {
-            return string.IsNullOrEmpty(text) ? Visibility.Collapsed : Visibility.Visible;
         }
     }
 }

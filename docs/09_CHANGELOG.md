@@ -103,6 +103,23 @@ Date: 2026-07-10
 
 ---
 
+Settings System and UI Polish
+
+- Implemented comprehensive Settings feature (SettingsPage, SettingsViewModel, ISettingsService).
+- Integrated SQLite persistence for settings via `ISettingRepository` with 500ms debouncing.
+- Implemented immediate application-wide Theme switching (System, Light, Dark).
+- Configured dynamic calculation of Storage Sizes (Database, Image Cache, Browser Profiles).
+- Simplified Storage settings UI by combining image cache, metadata cache, and orphaned file cleanup into a single generalized "Clean Up Storage" operation.
+- Included comprehensive confirmation dialogs preventing accidental destructive actions.
+- Added Developer quick-actions for opening folders and exporting logs.
+- Added Settings UI cards matching modern Fluent Design principles.
+
+Commit: N/A (Local commit pending)
+
+Date: 2026-07-11
+
+---
+
 ## Changed
 
 None
@@ -123,7 +140,8 @@ None
 
 ## Documentation
 
-Initial project documentation created.
+- Initial project documentation created.
+- Created exhaustive [11_HOME_EXPERIENCE.md](11_HOME_EXPERIENCE.md) covering vision, architecture, and behavior for the future dashboard overhaul.
 
 ---
 

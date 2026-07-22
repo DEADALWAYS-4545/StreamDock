@@ -106,6 +106,8 @@ Allow users to organize applications into folders.
 
 Folders should support drag-and-drop and nested organization in future versions.
 
+*See [11_HOME_EXPERIENCE.md](11_HOME_EXPERIENCE.md) for detailed UX, architecture, and interaction specifications for the future Folder System.*
+
 ---
 
 # Command Palette

@@ -2,161 +2,105 @@
     x:Class="StreamDock.Views.BrowserPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:StreamDock.Views"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:viewmodels="using:StreamDock.ViewModels"
+    xmlns:controls="using:Microsoft.UI.Xaml.Controls"
+    xmlns:models="using:StreamDock.Models"
     mc:Ignorable="d"
-    Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+    NavigationCacheMode="Required">
 
     <Grid>
         <Grid.RowDefinitions>
-            <!-- Navigation Toolbar -->
-            <RowDefinition Height="Auto"/>
-            <!-- Loading Indicator -->
-            <RowDefinition Height="Auto"/>
-            <!-- Main Content Area -->
-            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- Top Navigation Toolbar -->
-        <Grid Grid.Row="0" Background="{ThemeResource SolidBackgroundFillColorBaseBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="0,0,0,1" Padding="16,8">
+        <!-- Top Toolbar -->
+        <Grid Grid.Row="0" Background="{ThemeResource ApplicationPageBackgroundThemeBrush}" Padding="8" BorderBrush="{ThemeResource SurfaceStrokeColorDefaultBrush}" BorderThickness="0,0,0,1">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-
-            <!-- Home / Back to Main Page -->
-            <StackPanel Orientation="Horizontal" Spacing="8" Grid.Column="0" VerticalAlignment="Center">
-                <Button Command="{x:Bind ViewModel.ExitCommand}" Style="{ThemeResource DefaultButtonStyle}" ToolTipService.ToolTip="Exit to Home">
-                    <FontIcon Glyph="&#xE10F;" FontSize="16"/>
-                </Button>
-                <AppBarSeparator/>
-            </StackPanel>
-
+            
             <!-- Navigation Controls -->
-            <StackPanel Orientation="Horizontal" Spacing="4" Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
-                <Button Command="{x:Bind ViewModel.GoBackCommand}" 
-                        IsEnabled="{x:Bind ViewModel.CanGoBack, Mode=OneWay}" 
-                        Style="{ThemeResource DefaultButtonStyle}" 
-                        ToolTipService.ToolTip="Go Back">
+            <StackPanel Orientation="Horizontal" Spacing="4">
+                <Button Command="{x:Bind ViewModel.GoBackCommand, Mode=OneWay}" 
+                        IsEnabled="{x:Bind ViewModel.CanGoBack, Mode=OneWay}"
+                        Style="{StaticResource AlternateCloseButtonStyle}"
+                        ToolTipService.ToolTip="Back">
                     <FontIcon Glyph="&#xE72B;" FontSize="14"/>
                 </Button>
-                <Button Command="{x:Bind ViewModel.GoForwardCommand}" 
-                        IsEnabled="{x:Bind ViewModel.CanGoForward, Mode=OneWay}" 
-                        Style="{ThemeResource DefaultButtonStyle}" 
-                        ToolTipService.ToolTip="Go Forward">
+                <Button Command="{x:Bind ViewModel.GoForwardCommand, Mode=OneWay}" 
+                        IsEnabled="{x:Bind ViewModel.CanGoForward, Mode=OneWay}"
+                        Style="{StaticResource AlternateCloseButtonStyle}"
+                        ToolTipService.ToolTip="Forward">
                     <FontIcon Glyph="&#xE72A;" FontSize="14"/>
                 </Button>
-                <Button Command="{x:Bind ViewModel.ReloadCommand}" 
-                        Style="{ThemeResource DefaultButtonStyle}" 
-                        ToolTipService.ToolTip="Reload">
+                <Button Command="{x:Bind ViewModel.ReloadCommand, Mode=OneWay}" 
+                        Visibility="{x:Bind ViewModel.RefreshVisibility, Mode=OneWay}"
+                        Style="{StaticResource AlternateCloseButtonStyle}"
+                        ToolTipService.ToolTip="Refresh">
                     <FontIcon Glyph="&#xE72C;" FontSize="14"/>
+                </Button>
+                <Button Command="{x:Bind ViewModel.StopCommand, Mode=OneWay}" 
+                        Visibility="{x:Bind ViewModel.StopVisibility, Mode=OneWay}"
+                        Style="{StaticResource AlternateCloseButtonStyle}"
+                        ToolTipService.ToolTip="Stop">
+                    <FontIcon Glyph="&#xE71A;" FontSize="14"/>
+                </Button>
+                <Button Command="{x:Bind ViewModel.GoHomeCommand, Mode=OneWay}" 
+                        Style="{StaticResource AlternateCloseButtonStyle}"
+                        ToolTipService.ToolTip="Home">
+                    <FontIcon Glyph="&#xE80F;" FontSize="14"/>
                 </Button>
             </StackPanel>
 
-            <!-- Address Bar & Document Title -->
-            <Grid Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Stretch">
-                <!-- Static Document Title -->
-                <TextBlock Text="{x:Bind ViewModel.PageTitle, Mode=OneWay}" 
-                           Style="{ThemeResource BodyStrongTextBlockStyle}" 
-                           HorizontalAlignment="Center"
-                           VerticalAlignment="Center"
-                           TextTrimming="CharacterEllipsis"
-                           Visibility="{x:Bind GetInverseVisibility(ViewModel.IsAddressBarVisible), Mode=OneWay}"/>
-                           
-                <!-- Address Bar (Shown when IsAddressBarVisible == True) -->
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Visibility="{x:Bind GetVisibility(ViewModel.IsAddressBarVisible), Mode=OneWay}">
-                    <TextBox x:Name="UrlInput" 
-                             Text="{x:Bind ViewModel.CurrentUrl, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" 
-                             PlaceholderText="Enter web address..."
-                             VerticalAlignment="Center"
-                             KeyDown="UrlInput_KeyDown"/>
-                    <Button Grid.Column="1" Command="{x:Bind ViewModel.HideAddressBarCommand}" Style="{ThemeResource DefaultButtonStyle}" VerticalAlignment="Center" ToolTipService.ToolTip="Close Address Bar">
-                        <FontIcon Glyph="&#xE711;" FontSize="12"/>
-                    </Button>
-                </Grid>
-            </Grid>
+            <!-- Address Bar -->
+            <TextBox x:Name="AddressTextBox"
+                     Grid.Column="1" 
+                     Margin="12,0" 
+                     VerticalAlignment="Center" 
+                     Text="{x:Bind ViewModel.CurrentUrl, Mode=OneWay}" 
+                     PlaceholderText="Search or enter web address"
+                     KeyUp="AddressTextBox_KeyUp" />
 
-            <!-- Right Actions (Show Address Bar, More Menu) -->
-            <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" Margin="16,0,0,0">
-                <Button Command="{x:Bind ViewModel.ToggleAddressBarCommand}" Style="{ThemeResource DefaultButtonStyle}" ToolTipService.ToolTip="Search / Address Bar">
-                    <FontIcon Glyph="&#xE721;" FontSize="14"/>
+            <!-- Action Controls -->
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4">
+                <Button Command="{x:Bind ViewModel.OpenInDefaultBrowserCommand, Mode=OneWay}" 
+                        Style="{StaticResource AlternateCloseButtonStyle}"
+                        ToolTipService.ToolTip="Open in Default Browser">
+                    <FontIcon Glyph="&#xE8A7;" FontSize="14"/>
                 </Button>
-                
-                <DropDownButton Style="{ThemeResource DefaultButtonStyle}" ToolTipService.ToolTip="More Options">
-                    <DropDownButton.Content>
-                        <FontIcon Glyph="&#xE712;" FontSize="14"/>
-                    </DropDownButton.Content>
-                    <DropDownButton.Flyout>
-                        <MenuFlyout>
-                            <MenuFlyoutItem Text="Open in Default Browser" Command="{x:Bind ViewModel.OpenInDefaultBrowserCommand}">
-                                <MenuFlyoutItem.Icon>
-                                    <FontIcon Glyph="&#xE774;"/>
-                                </MenuFlyoutItem.Icon>
-                            </MenuFlyoutItem>
-                            <MenuFlyoutItem Text="Copy Page URL" Command="{x:Bind ViewModel.CopyPageUrlCommand}">
-                                <MenuFlyoutItem.Icon>
-                                    <FontIcon Glyph="&#xE8C8;"/>
-                                </MenuFlyoutItem.Icon>
-                            </MenuFlyoutItem>
-                            <MenuFlyoutItem Text="Copy Page Title" Command="{x:Bind ViewModel.CopyPageTitleCommand}">
-                                <MenuFlyoutItem.Icon>
-                                    <FontIcon Glyph="&#xE8C8;"/>
-                                </MenuFlyoutItem.Icon>
-                            </MenuFlyoutItem>
-                            
-                            <MenuFlyoutSeparator/>
-                            
-                            <MenuFlyoutItem Text="Zoom In" Command="{x:Bind ViewModel.ZoomInCommand}">
-                                <MenuFlyoutItem.Icon>
-                                    <FontIcon Glyph="&#xE8A3;"/>
-                                </MenuFlyoutItem.Icon>
-                            </MenuFlyoutItem>
-                            <MenuFlyoutItem Text="Zoom Out" Command="{x:Bind ViewModel.ZoomOutCommand}">
-                                <MenuFlyoutItem.Icon>
-                                    <FontIcon Glyph="&#xE71F;"/>
-                                </MenuFlyoutItem.Icon>
-                            </MenuFlyoutItem>
-                            <MenuFlyoutItem Text="Reset Zoom" Command="{x:Bind ViewModel.ResetZoomCommand}">
-                                <MenuFlyoutItem.Icon>
-                                    <FontIcon Glyph="&#xE895;"/>
-                                </MenuFlyoutItem.Icon>
-                            </MenuFlyoutItem>
-                            
-                            <MenuFlyoutSeparator/>
-                            
-                            <MenuFlyoutItem Text="App Information" Command="{x:Bind ViewModel.ShowAppInformationCommand}">
-                                <MenuFlyoutItem.Icon>
-                                    <FontIcon Glyph="&#xE946;"/>
-                                </MenuFlyoutItem.Icon>
-                            </MenuFlyoutItem>
-                        </MenuFlyout>
-                    </DropDownButton.Flyout>
-                </DropDownButton>
             </StackPanel>
         </Grid>
 
-        <!-- Loading Indicator Bar -->
-        <ProgressBar Grid.Row="1" IsIndeterminate="True" Height="3" 
-                     Visibility="{x:Bind GetVisibility(ViewModel.IsLoading), Mode=OneWay}"/>
+        <!-- Main Content Area -->
+        <Grid Grid.Row="1">
+            <local:BrowserView x:Name="TabBrowserView" ViewModel="{x:Bind ViewModel.ActiveTab, Mode=OneWay}" />
 
-        <!-- WebView2 Control Panel -->
-        <Grid Grid.Row="2">
-            <WebView2 x:Name="MyWebView" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
-
-            <!-- Display Overlay if there is a startup failure -->
-            <Border Background="{ThemeResource ApplicationPageBackgroundThemeBrush}" 
-                    Visibility="{x:Bind GetVisibility(ViewModel.ErrorMessage), Mode=OneWay}"
-                    Padding="24" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
-                <StackPanel Spacing="16" HorizontalAlignment="Center" VerticalAlignment="Center">
-                    <FontIcon Glyph="&#xE783;" FontSize="48" Foreground="{ThemeResource SystemFillColorCriticalBrush}"/>
-                    <TextBlock Text="Browser Failure" Style="{ThemeResource TitleTextBlockStyle}" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-                    <TextBlock Text="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}" Style="{ThemeResource BodyTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" HorizontalAlignment="Center" TextWrapping="Wrap" MaxWidth="400" TextAlignment="Center"/>
-                    <Button Content="Exit Browser" Command="{x:Bind ViewModel.ExitCommand}" Style="{ThemeResource AccentButtonStyle}" HorizontalAlignment="Center" Margin="0,8,0,0"/>
+            <!-- Error Overlay -->
+            <Grid Visibility="{x:Bind ViewModel.ErrorVisibility, Mode=OneWay}" 
+                  Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="16">
+                    <FontIcon Glyph="&#xEA39;" FontSize="64" Foreground="{ThemeResource SystemFillColorCriticalBrush}" />
+                    <TextBlock Text="{x:Bind ViewModel.ErrorTitle, Mode=OneWay}" FontSize="24" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                    <TextBlock Text="{x:Bind ViewModel.ErrorDescription, Mode=OneWay}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" HorizontalAlignment="Center" TextAlignment="Center" MaxWidth="400" TextWrapping="Wrap" />
+                    
+                    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" Margin="0,16,0,0">
+                        <Button Content="Try Again" Command="{x:Bind ViewModel.ReloadCommand, Mode=OneWay}" Style="{StaticResource AccentButtonStyle}" />
+                        <Button Content="Open in Browser" Command="{x:Bind ViewModel.OpenInDefaultBrowserCommand, Mode=OneWay}" />
+                        <Button Content="Home" Command="{x:Bind ViewModel.GoHomeCommand, Mode=OneWay}" />
+                    </StackPanel>
                 </StackPanel>
-            </Border>
+            </Grid>
+        </Grid>
+
+        <!-- Bottom Status Bar -->
+        <Grid Grid.Row="2" Background="{ThemeResource LayerFillColorDefaultBrush}" Padding="8,4" BorderBrush="{ThemeResource SurfaceStrokeColorDefaultBrush}" BorderThickness="0,1,0,0">
+            <TextBlock Text="{x:Bind ViewModel.CurrentUrl, Mode=OneWay}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
         </Grid>
     </Grid>
 </Page>

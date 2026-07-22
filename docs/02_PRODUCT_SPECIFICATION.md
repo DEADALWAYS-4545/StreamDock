@@ -190,11 +190,11 @@ The detailed specifications for each system are contained in the following docum
 
 04_UI_GUIDELINES.md
 
-05A_HOME_AND_CARDS.md
+11_HOME_EXPERIENCE.md
 
-05B_BROWSER.md
+12_BROWSER_WORKSPACE.md
 
-05C_APP_MANAGEMENT.md
+13_APPLICATION_MANAGEMENT.md
 
 05D_SETTINGS.md
 

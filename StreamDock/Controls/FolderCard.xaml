@@ -1,0 +1,68 @@
+<UserControl
+    x:Class="StreamDock.Controls.FolderCard"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:models="using:StreamDock.Models"
+    mc:Ignorable="d"
+    d:DesignHeight="180"
+    d:DesignWidth="140"
+    Width="140"
+    Height="180">
+
+    <Border BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+            BorderThickness="1"
+            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+            CornerRadius="8"
+            Padding="12"
+            Margin="8"
+            Tapped="Border_Tapped"
+            AllowDrop="True"
+            DragOver="Border_DragOver"
+            Drop="Border_Drop">
+        
+        <Border.ContextFlyout>
+            <MenuFlyout>
+                <MenuFlyoutItem Text="Open" Click="Open_Click" Icon="OpenLocal" FontWeight="Bold" />
+                <MenuFlyoutItem Text="Rename Folder" Click="Rename_Click" Icon="Rename" />
+                <MenuFlyoutSeparator />
+                <MenuFlyoutItem Text="Delete Folder" Click="Delete_Click" Icon="Delete" Foreground="Red" />
+            </MenuFlyout>
+        </Border.ContextFlyout>
+
+        <Grid RowDefinitions="*,Auto,Auto">
+            <!-- Icon/Placeholder Area -->
+            <Grid Grid.Row="0" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Border Width="64" Height="64" CornerRadius="8" Background="{ThemeResource SystemControlBackgroundChromeMediumBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" Padding="2">
+                    <ItemsRepeater ItemsSource="{x:Bind GetPreviewApps(Folder.Apps), Mode=OneWay}" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <ItemsRepeater.Layout>
+                            <UniformGridLayout ItemsStretch="Fill" MinRowSpacing="2" MinColumnSpacing="2" MaximumRowsOrColumns="2" />
+                        </ItemsRepeater.Layout>
+                        <ItemsRepeater.ItemTemplate>
+                            <DataTemplate x:DataType="models:AppModel">
+                                <Image Source="{x:Bind AbsoluteIconPath, Mode=OneWay}" Width="28" Height="28" Stretch="UniformToFill" />
+                            </DataTemplate>
+                        </ItemsRepeater.ItemTemplate>
+                    </ItemsRepeater>
+                </Border>
+            </Grid>
+
+            <!-- Title -->
+            <TextBlock Grid.Row="1" 
+                       Text="{x:Bind Folder.Name, Mode=OneWay}"
+                       Style="{ThemeResource BodyStrongTextBlockStyle}" 
+                       HorizontalAlignment="Center" 
+                       TextTrimming="CharacterEllipsis" 
+                       Margin="0,8,0,2"/>
+
+            <!-- Item Count -->
+            <TextBlock Grid.Row="2" 
+                       Text="{x:Bind GetItemCountText(Folder.Apps.Count), Mode=OneWay}"
+                       Style="{ThemeResource CaptionTextBlockStyle}" 
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                       HorizontalAlignment="Center" 
+                       TextTrimming="CharacterEllipsis"/>
+        </Grid>
+    </Border>
+</UserControl>

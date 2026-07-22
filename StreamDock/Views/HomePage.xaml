@@ -9,27 +9,66 @@
     mc:Ignorable="d"
     Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
 
-    <Grid Padding="24">
+    <Page.Resources>
+        <DataTemplate x:Key="AppCardTemplate" x:DataType="models:AppModel">
+            <controls:AppCard App="{x:Bind}" 
+                              OpenRequested="AppCard_OpenRequested" 
+                              OpenInBrowserRequested="AppCard_OpenInBrowserRequested"
+                              DeleteRequested="AppCard_DeleteRequested"
+                              PinRequested="AppCard_PinRequested"
+                              UnpinRequested="AppCard_UnpinRequested"
+                              MoveToFolderRequested="AppCard_MoveToFolderRequested"
+                              EditRequested="AppCard_EditRequested"
+                              CopyUrlRequested="AppCard_CopyUrlRequested"/>
+        </DataTemplate>
+        <DataTemplate x:Key="FolderCardTemplate" x:DataType="models:FolderModel">
+            <controls:FolderCard Folder="{x:Bind}"
+                                 OpenRequested="FolderCard_OpenRequested"
+                                 RenameRequested="FolderCard_RenameRequested"
+                                 DeleteRequested="FolderCard_DeleteRequested"
+                                 AppDropped="FolderCard_AppDropped"/>
+        </DataTemplate>
+    </Page.Resources>
+
+    <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <!-- Top App Bar -->
-        <Grid Grid.Row="0" Margin="0,0,0,24">
+        <!-- Sticky Toolbar -->
+        <Grid Grid.Row="0" Background="{ThemeResource SystemControlBackgroundAltHighBrush}" Padding="24,16,24,16">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" MinWidth="300" MaxWidth="600" />
+                <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
-            <!-- App Brand -->
-            <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
-                <FontIcon Glyph="&#xEB9D;" FontSize="24" Foreground="{ThemeResource AccentFillColorDefaultBrush}"/>
-                <TextBlock Text="StreamDock" Style="{ThemeResource TitleTextBlockStyle}" FontWeight="Bold" VerticalAlignment="Center"/>
-            </StackPanel>
+            <!-- Left: Launcher -->
+            <Button Grid.Column="0" HorizontalAlignment="Left" Background="Transparent" BorderThickness="0" Padding="8">
+                <FontIcon Glyph="&#xE713;" FontSize="20"/> <!-- Waffle Icon equivalent (Settings for now, could use E713) -->
+                <Button.Flyout>
+                    <Flyout>
+                        <TextBlock Text="Top Apps (Coming Soon)" />
+                    </Flyout>
+                </Button.Flyout>
+            </Button>
 
-            <!-- Actions Bar -->
-            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+            <!-- Center: Search -->
+            <AutoSuggestBox Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Center" 
+                            PlaceholderText="Search apps or type URL... (Ctrl+F)"
+                            QueryIcon="Find"
+                            Text="{x:Bind ViewModel.SearchQuery, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+
+            <!-- Right: Actions -->
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,120,0">
+                <Button Click="AddFolder_Click" Style="{ThemeResource DefaultButtonStyle}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <FontIcon Glyph="&#xE8F4;" FontSize="14"/>
+                        <TextBlock Text="Add Folder"/>
+                    </StackPanel>
+                </Button>
+
                 <Button Click="AddApp_Click" Style="{ThemeResource AccentButtonStyle}">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <FontIcon Glyph="&#xE710;" FontSize="14"/>
@@ -43,37 +82,128 @@
             </StackPanel>
         </Grid>
 
-        <!-- Main Display Content Grid -->
-        <Grid Grid.Row="1">
-            <!-- Empty State View -->
-            <Grid x:Name="EmptyStateView" 
-                  Visibility="{x:Bind GetVisibility(ViewModel.IsEmptyState), Mode=OneWay}" 
-                  HorizontalAlignment="Center" 
-                  VerticalAlignment="Center">
-                <StackPanel Spacing="16" HorizontalAlignment="Center">
-                    <Border Width="80" Height="80" CornerRadius="40" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" HorizontalAlignment="Center">
-                        <FontIcon Glyph="&#xE71B;" FontSize="36" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                    </Border>
-                    <TextBlock Text="Welcome to StreamDock" Style="{ThemeResource TitleTextBlockStyle}" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-                    <TextBlock Text="Create a standalone desktop shortcut for any website URL." Style="{ThemeResource BodyTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" HorizontalAlignment="Center"/>
-                    <Button Content="Add Your First Application" Click="AddApp_Click" Style="{ThemeResource AccentButtonStyle}" HorizontalAlignment="Center" Margin="0,8,0,0"/>
-                </StackPanel>
-            </Grid>
-
-            <!-- Applications Grid View -->
-            <GridView x:Name="AppsGridView" 
-                      Visibility="{x:Bind GetInverseVisibility(ViewModel.IsEmptyState), Mode=OneWay}"
-                      ItemsSource="{x:Bind ViewModel.Applications, Mode=OneWay}"
-                      SelectionMode="None"
-                      Padding="0,0,0,16">
-                <GridView.ItemTemplate>
-                    <DataTemplate x:DataType="models:AppModel">
-                        <controls:AppCard App="{x:Bind}" 
-                                          OpenRequested="AppCard_OpenRequested" 
-                                          DeleteRequested="AppCard_DeleteRequested"/>
-                    </DataTemplate>
-                </GridView.ItemTemplate>
-            </GridView>
+        <!-- Loading Overlay -->
+        <Grid Grid.Row="1" Canvas.ZIndex="100" Visibility="{x:Bind GetVisibility(ViewModel.IsLoading), Mode=OneWay}">
+            <ProgressRing IsActive="{x:Bind ViewModel.IsLoading, Mode=OneWay}" Width="60" Height="60" HorizontalAlignment="Center" VerticalAlignment="Center"/>
         </Grid>
+
+        <!-- Main Content Area -->
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <Grid Padding="24,0,24,0">
+                
+                <!-- Root View -->
+                <StackPanel Visibility="{x:Bind GetInverseVisibility(ViewModel.IsFolderView), Mode=OneWay}" Spacing="32" Margin="0,32,0,32">
+                    
+                    <!-- Recently Used -->
+                    <StackPanel Visibility="{x:Bind GetVisibility(ViewModel.RecentApplications.Count), Mode=OneWay}">
+                        <TextBlock Text="Recently Used" Style="{ThemeResource SubtitleTextBlockStyle}" Margin="8,0,0,16" />
+                        <ListView ItemsSource="{x:Bind ViewModel.RecentApplications, Mode=OneWay}"
+                                  SelectionMode="None"
+                                  ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                                  ScrollViewer.HorizontalScrollMode="Enabled"
+                                  ScrollViewer.VerticalScrollMode="Disabled">
+                            <ListView.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <ItemsStackPanel Orientation="Horizontal" />
+                                </ItemsPanelTemplate>
+                            </ListView.ItemsPanel>
+                            <ListView.ItemTemplate>
+                                <DataTemplate x:DataType="models:AppModel">
+                                    <controls:AppCard App="{x:Bind}" Width="120" Height="140"
+                                                      OpenRequested="AppCard_OpenRequested" 
+                                                      OpenInBrowserRequested="AppCard_OpenInBrowserRequested"
+                                                      DeleteRequested="AppCard_DeleteRequested"
+                                                      PinRequested="AppCard_PinRequested"
+                                                      UnpinRequested="AppCard_UnpinRequested"
+                                                      MoveToFolderRequested="AppCard_MoveToFolderRequested"
+                                                      EditRequested="AppCard_EditRequested"
+                                                      CopyUrlRequested="AppCard_CopyUrlRequested"/>
+                                </DataTemplate>
+                            </ListView.ItemTemplate>
+                        </ListView>
+                    </StackPanel>
+
+                    <!-- Pinned Apps -->
+                    <StackPanel Visibility="{x:Bind GetVisibility(ViewModel.PinnedApplications.Count), Mode=OneWay}">
+                        <TextBlock Text="Pinned Apps" Style="{ThemeResource SubtitleTextBlockStyle}" Margin="8,0,0,16" />
+                        <GridView ItemsSource="{x:Bind ViewModel.PinnedApplications, Mode=OneWay}"
+                                  ItemTemplate="{StaticResource AppCardTemplate}"
+                                  SelectionMode="None"
+                                  ScrollViewer.VerticalScrollMode="Disabled"
+                                  CanDragItems="True"
+                                  AllowDrop="True"
+                                  DragItemsStarting="Grid_DragItemsStarting"
+                                  DragOver="Grid_DragOver"
+                                  Drop="Grid_Drop"/>
+                    </StackPanel>
+
+                    <!-- Folders -->
+                    <StackPanel Visibility="{x:Bind GetVisibility(ViewModel.Folders.Count), Mode=OneWay}">
+                        <TextBlock Text="Folders" Style="{ThemeResource SubtitleTextBlockStyle}" Margin="8,0,0,16" />
+                        <GridView ItemsSource="{x:Bind ViewModel.Folders, Mode=OneWay}"
+                                  ItemTemplate="{StaticResource FolderCardTemplate}"
+                                  SelectionMode="None"
+                                  ScrollViewer.VerticalScrollMode="Disabled"
+                                  CanDragItems="True"
+                                  DragItemsStarting="Grid_DragItemsStarting"/>
+                    </StackPanel>
+
+                    <!-- Applications Title -->
+                    <TextBlock Text="Applications" Style="{ThemeResource SubtitleTextBlockStyle}" Margin="8,0,0,0" Visibility="{x:Bind GetVisibility(ViewModel.RootApplications.Count), Mode=OneWay}"/>
+                    
+                    <!-- Root Apps Grid -->
+                    <GridView x:Name="RootAppsGrid" 
+                              Visibility="{x:Bind GetVisibility(ViewModel.RootApplications.Count), Mode=OneWay}"
+                              ItemsSource="{x:Bind ViewModel.RootApplications, Mode=OneWay}"
+                              ItemTemplate="{StaticResource AppCardTemplate}"
+                              SelectionMode="None"
+                              IsItemClickEnabled="False"
+                              ScrollViewer.VerticalScrollMode="Disabled"
+                              CanDragItems="True"
+                              AllowDrop="True"
+                              DragItemsStarting="Grid_DragItemsStarting"
+                              DragOver="Grid_DragOver"
+                              Drop="Grid_Drop" />
+                </StackPanel>
+
+                <!-- Folder View -->
+                <Grid Visibility="{x:Bind GetVisibility(ViewModel.IsFolderView), Mode=OneWay}" Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <StackPanel Orientation="Horizontal" Spacing="16" Margin="0,32,0,32">
+                        <Button Click="BackFromFolder_Click" Style="{ThemeResource DefaultButtonStyle}">
+                            <FontIcon Glyph="&#xE72B;" FontSize="16"/>
+                        </Button>
+                        <TextBlock Text="{x:Bind ViewModel.CurrentFolder.Name, Mode=OneWay}" Style="{ThemeResource TitleTextBlockStyle}" VerticalAlignment="Center" />
+                    </StackPanel>
+
+                    <GridView Grid.Row="1"
+                              ItemsSource="{x:Bind ViewModel.CurrentFolderApplications, Mode=OneWay}"
+                              ItemTemplate="{StaticResource AppCardTemplate}"
+                              SelectionMode="None"
+                              ScrollViewer.VerticalScrollMode="Disabled"
+                              CanDragItems="True"
+                              AllowDrop="True"
+                              DragItemsStarting="Grid_DragItemsStarting"
+                              DragOver="Grid_DragOver"
+                              Drop="Grid_Drop" />
+                </Grid>
+
+                <!-- Empty State -->
+                <Grid Visibility="{x:Bind GetVisibility(ViewModel.IsEmptyState), Mode=OneWay}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,120,0,0">
+                    <StackPanel Spacing="16" HorizontalAlignment="Center">
+                        <Border Width="80" Height="80" CornerRadius="40" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" HorizontalAlignment="Center">
+                            <FontIcon Glyph="&#xE71B;" FontSize="36" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                        </Border>
+                        <TextBlock Text="No applications yet" Style="{ThemeResource TitleTextBlockStyle}" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                        <TextBlock Text="Create a standalone desktop shortcut for any website URL." Style="{ThemeResource BodyTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" HorizontalAlignment="Center"/>
+                        <Button Content="Add Your First Application" Click="AddApp_Click" Style="{ThemeResource AccentButtonStyle}" HorizontalAlignment="Center" Margin="0,8,0,0"/>
+                    </StackPanel>
+                </Grid>
+            </Grid>
+        </ScrollViewer>
     </Grid>
 </Page>

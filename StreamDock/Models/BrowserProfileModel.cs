@@ -5,9 +5,9 @@ namespace StreamDock.Models
     public class BrowserProfileModel
     {
         public Guid Id { get; set; }
+        public string Name { get; set; } = string.Empty;
         
-        public Guid ApplicationId { get; set; }
-        public AppModel Application { get; set; } = null!;
+        public ICollection<AppModel> Applications { get; set; } = new List<AppModel>();
         
         public string ProfilePath { get; set; } = string.Empty;
         public DateTime CreatedDate { get; set; }

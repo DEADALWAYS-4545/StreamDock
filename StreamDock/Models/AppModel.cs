@@ -12,9 +12,17 @@ namespace StreamDock.Models
         public string CoverImagePath { get; set; } = string.Empty;
         public string IconPath { get; set; } = string.Empty;
         public string AccentColorHex { get; set; } = string.Empty;
+        public Guid? BrowserProfileId { get; set; }
+        public BrowserProfileModel? BrowserProfile { get; set; }
+        public Guid? FolderId { get; set; }
+        public FolderModel? Folder { get; set; }
         
-        public BrowserProfileModel BrowserProfile { get; set; } = null!;
+        public int? PinnedOrderIndex { get; set; }
+        public int OrderIndex { get; set; }
         
+        // TODO: Deprecated. Keep SortOrder temporarily to ensure backwards compatibility 
+        // during Phase 1 data migration. OrderIndex is the long-term replacement. 
+        // Remove this property after the migration to OrderIndex is fully completed.
         public int SortOrder { get; set; }
         public DateTime CreatedDate { get; set; }
         public DateTime ModifiedDate { get; set; }

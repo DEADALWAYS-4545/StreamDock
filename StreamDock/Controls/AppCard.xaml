@@ -7,22 +7,32 @@
     xmlns:models="using:StreamDock.Models"
     mc:Ignorable="d"
     d:DesignHeight="180"
-    d:DesignWidth="140">
+    d:DesignWidth="140"
+    Width="140"
+    Height="180">
 
     <Border BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
             BorderThickness="1"
             Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
             CornerRadius="8"
-            Width="140"
-            Height="180"
             Padding="12"
             Margin="8"
             Tapped="Border_Tapped">
         
         <Border.ContextFlyout>
             <MenuFlyout>
-                <MenuFlyoutItem Text="Open" Click="Open_Click" Icon="OpenLocal" />
-                <MenuFlyoutItem Text="Delete" Click="Delete_Click" Icon="Delete" />
+                <MenuFlyoutItem Text="Open" Click="Open_Click" Icon="OpenLocal" FontWeight="Bold" />
+                <MenuFlyoutItem Text="Open in Browser" Click="OpenInBrowser_Click" Icon="World" />
+                <MenuFlyoutSeparator />
+                <MenuFlyoutItem Text="Copy URL" Click="CopyUrl_Click" Icon="Copy" />
+                <MenuFlyoutSeparator />
+                <MenuFlyoutItem Text="{x:Bind GetPinText(App.IsPinned), Mode=OneWay}" 
+                                Click="PinToggle_Click" 
+                                Icon="Pin" />
+                <MenuFlyoutItem Text="Move to Folder..." Click="MoveToFolder_Click" Icon="Folder" />
+                <MenuFlyoutItem Text="Edit Application" Click="Edit_Click" Icon="Edit" />
+                <MenuFlyoutSeparator />
+                <MenuFlyoutItem Text="Delete" Click="Delete_Click" Icon="Delete" Foreground="Red" />
             </MenuFlyout>
         </Border.ContextFlyout>
 

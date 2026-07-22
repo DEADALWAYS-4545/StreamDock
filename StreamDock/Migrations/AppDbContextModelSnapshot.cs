@@ -15,7 +15,7 @@ namespace StreamDock.Migrations
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "10.0.9");
+            modelBuilder.HasAnnotation("ProductVersion", "10.0.10");
 
             modelBuilder.Entity("StreamDock.Models.AppModel", b =>
                 {
@@ -25,10 +25,15 @@ namespace StreamDock.Migrations
 
                     b.Property<string>("AccentColorHex")
                         .IsRequired()
+                        .HasMaxLength(7)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("BrowserProfileId")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("CoverImagePath")
                         .IsRequired()
+                        .HasMaxLength(500)
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime>("CreatedDate")
@@ -36,33 +41,51 @@ namespace StreamDock.Migrations
 
                     b.Property<string>("Description")
                         .IsRequired()
+                        .HasMaxLength(1000)
                         .HasColumnType("TEXT");
 
                     b.Property<string>("DisplayName")
                         .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("FolderId")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("IconPath")
                         .IsRequired()
+                        .HasMaxLength(500)
                         .HasColumnType("TEXT");
 
                     b.Property<bool>("IsCustomAccentColor")
-                        .HasColumnType("INTEGER");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(false);
 
                     b.Property<bool>("IsCustomCover")
-                        .HasColumnType("INTEGER");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(false);
 
                     b.Property<bool>("IsCustomIcon")
-                        .HasColumnType("INTEGER");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(false);
 
                     b.Property<bool>("IsDeleted")
-                        .HasColumnType("INTEGER");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(false);
 
                     b.Property<bool>("IsFavorite")
-                        .HasColumnType("INTEGER");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(false);
 
                     b.Property<bool>("IsPinned")
-                        .HasColumnType("INTEGER");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(false);
 
                     b.Property<DateTime?>("LastArtworkRefresh")
                         .HasColumnType("TEXT");
@@ -74,17 +97,29 @@ namespace StreamDock.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<int>("LaunchCount")
-                        .HasColumnType("INTEGER");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(0);
 
                     b.Property<DateTime>("ModifiedDate")
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("OrderIndex")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(0);
+
                     b.Property<string>("OriginalUrl")
                         .IsRequired()
+                        .HasMaxLength(2048)
                         .HasColumnType("TEXT");
+
+                    b.Property<int?>("PinnedOrderIndex")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("ResolvedUrl")
                         .IsRequired()
+                        .HasMaxLength(2048)
                         .HasColumnType("TEXT");
 
                     b.Property<int>("SortOrder")
@@ -92,13 +127,23 @@ namespace StreamDock.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BrowserProfileId");
+
                     b.HasIndex("DisplayName");
 
+                    b.HasIndex("LastLaunched");
+
+                    b.HasIndex("OrderIndex");
+
                     b.HasIndex("OriginalUrl");
+
+                    b.HasIndex("PinnedOrderIndex");
 
                     b.HasIndex("ResolvedUrl");
 
                     b.HasIndex("SortOrder");
+
+                    b.HasIndex("FolderId", "OrderIndex");
 
                     b.ToTable("Applications");
                 });
@@ -107,9 +152,6 @@ namespace StreamDock.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("TEXT");
-
-                    b.Property<Guid>("ApplicationId")
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime>("CreatedDate")
@@ -124,6 +166,11 @@ namespace StreamDock.Migrations
                     b.Property<DateTime>("ModifiedDate")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("ProfilePath")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -133,10 +180,37 @@ namespace StreamDock.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ApplicationId")
+                    b.HasIndex("Name")
                         .IsUnique();
 
                     b.ToTable("BrowserProfiles");
+                });
+
+            modelBuilder.Entity("StreamDock.Models.FolderModel", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("ModifiedDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("OrderIndex")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrderIndex");
+
+                    b.ToTable("Folders");
                 });
 
             modelBuilder.Entity("StreamDock.Models.MetadataCacheModel", b =>
@@ -216,15 +290,21 @@ namespace StreamDock.Migrations
                     b.ToTable("Settings");
                 });
 
-            modelBuilder.Entity("StreamDock.Models.BrowserProfileModel", b =>
+            modelBuilder.Entity("StreamDock.Models.AppModel", b =>
                 {
-                    b.HasOne("StreamDock.Models.AppModel", "Application")
-                        .WithOne("BrowserProfile")
-                        .HasForeignKey("StreamDock.Models.BrowserProfileModel", "ApplicationId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                    b.HasOne("StreamDock.Models.BrowserProfileModel", "BrowserProfile")
+                        .WithMany("Applications")
+                        .HasForeignKey("BrowserProfileId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
-                    b.Navigation("Application");
+                    b.HasOne("StreamDock.Models.FolderModel", "Folder")
+                        .WithMany("Apps")
+                        .HasForeignKey("FolderId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("BrowserProfile");
+
+                    b.Navigation("Folder");
                 });
 
             modelBuilder.Entity("StreamDock.Models.MetadataCacheModel", b =>
@@ -238,10 +318,14 @@ namespace StreamDock.Migrations
                     b.Navigation("Application");
                 });
 
-            modelBuilder.Entity("StreamDock.Models.AppModel", b =>
+            modelBuilder.Entity("StreamDock.Models.BrowserProfileModel", b =>
                 {
-                    b.Navigation("BrowserProfile")
-                        .IsRequired();
+                    b.Navigation("Applications");
+                });
+
+            modelBuilder.Entity("StreamDock.Models.FolderModel", b =>
+                {
+                    b.Navigation("Apps");
                 });
 #pragma warning restore 612, 618
         }

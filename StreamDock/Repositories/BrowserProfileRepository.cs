@@ -25,11 +25,32 @@ namespace StreamDock.Repositories
                 .FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
         }
 
-        public async Task<BrowserProfileModel?> GetByAppIdAsync(Guid appId, CancellationToken cancellationToken = default)
+        public async Task<BrowserProfileModel?> GetByNameAsync(string name, CancellationToken cancellationToken = default)
         {
-            using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
+            using var context = _contextFactory.CreateDbContext();
             return await context.BrowserProfiles
-                .FirstOrDefaultAsync(p => p.ApplicationId == appId, cancellationToken);
+                .FirstOrDefaultAsync(p => EF.Functions.Like(p.Name, name), cancellationToken);
+        }
+
+        public async Task<BrowserProfileModel?> GetDefaultProfileAsync(CancellationToken cancellationToken = default)
+        {
+            using var context = _contextFactory.CreateDbContext();
+            return await context.BrowserProfiles
+                .FirstOrDefaultAsync(p => p.IsDefault, cancellationToken);
+        }
+
+        public async Task<IReadOnlyList<BrowserProfileModel>> GetAllAsync(CancellationToken cancellationToken = default)
+        {
+            using var context = _contextFactory.CreateDbContext();
+            return await context.BrowserProfiles
+                .OrderBy(p => p.Name)
+                .ToListAsync(cancellationToken);
+        }
+
+        public async Task<int> GetLinkedAppCountAsync(Guid profileId, CancellationToken cancellationToken = default)
+        {
+            using var context = _contextFactory.CreateDbContext();
+            return await context.Applications.CountAsync(a => a.BrowserProfileId == profileId, cancellationToken);
         }
 
         public async Task<IReadOnlyList<BrowserProfileModel>> GetPagedAsync(int skip, int take, CancellationToken cancellationToken = default)

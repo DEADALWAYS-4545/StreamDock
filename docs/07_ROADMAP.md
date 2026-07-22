@@ -3,225 +3,106 @@
 ## Purpose
 
 This document defines the planned development roadmap for StreamDock.
-
-The roadmap provides direction for future development while remaining flexible.
-
-Version goals may change as the project evolves.
+The roadmap provides direction for future development and tracks implementation milestones.
 
 ---
 
-# Development Philosophy
+# Phase 0: Foundation Cleanup (Completed)
+**Goals:**
+- Archive obsolete design documentation.
+- Sync documentation to point to frozen implementation contracts (`11`, `12`, `13`).
+- Create master Documentation Index.
+- Produce Database and Architecture implementation plans.
 
-Build a strong foundation first.
-
-Every version should improve quality before increasing complexity.
-
-Avoid rushing major features.
-
-Architecture should always come before expansion.
-
----
-
-# Version 0.1
-
-Foundation Release
-
-Goals:
-
-- Native Windows Application
-- Home Screen
-- Application Cards
-- Add Application
-- Edit Application
-- Metadata Discovery
-- Local Artwork Cache
-- Browser Profiles
-- Internal Browser
-- Settings
-- Database
-- Stable Architecture
-
-Target:
-
-A reliable daily-use application.
+**Status:** ✅ Completed
 
 ---
 
-# Version 0.2
+# Phase 1: Database & Persistence
+**Goals:**
+- **Entity Framework Core Migration:** Add `FolderModel`.
+- Update `AppModel` with `FolderId` and `PinnedOrderIndex`.
+- Update `BrowserProfileModel` and `MetadataCacheModel` as per `13_APPLICATION_MANAGEMENT.md`.
+- Expand Repositories (`AppRepository`, `FolderRepository`).
 
-Quality of Life
-
-Goals:
-
-- Improved UI
-- Better Animations
-- Better Metadata Discovery
-- Better Error Handling
-- Performance Improvements
-- Better Cache Management
-- Import
-- Export
-- Backup
-- Restore
-
-Target:
-
-A polished experience.
+**Dependencies:** None. Must be completed before any UI logic.
+**Status:** 🟡 Up Next
 
 ---
 
-# Version 0.3
+# Phase 2: Application Management (Core Service)
+**Goals:**
+- Update `AppCreationService` and `WebMetadataDiscoveryService`.
+- Implement Edit, Delete, Duplicate logic ensuring User Data Folders (UDF) are properly created and destroyed.
+- Implement Folder assignment logic in services.
 
-Organization
-
-Goals:
-
-- Folder Support
-- Better Sorting
-- Favorites
-- Recently Used
-- Search
-- Bulk Actions
-
-Target:
-
-Better application management.
+**Dependencies:** Phase 1
+**Status:** ⬜ Not Started
 
 ---
 
-# Version 0.4
+# Phase 3: Home Experience UI
+**Goals:**
+- Redesign `HomePage.xaml` to a Sidebar + Main Content layout.
+- Implement Search, Top Apps (Waffle Launcher), and Recently Used rows.
+- Implement Folder UI.
+- Implement Keyboard navigation.
+- Implement App Context Menus.
 
-Browser Improvements
-
-Goals:
-
-- Download Support
-- Browser Permissions
-- Better Navigation
-- Browser Statistics
-- Session Management
-- Improved Profile Management
-
-Target:
-
-A more complete browsing experience.
+**Dependencies:** Phase 1, Phase 2
+**Status:** ⬜ Not Started
 
 ---
 
-# Version 0.5
+# Phase 4: Browser Workspace UI
+**Goals:**
+- Implement Single-Window UI swap on launch.
+- Redesign Toolbar (Left/Center/Right alignment, responsive collapse).
+- Implement Address Bar and Settings Menus.
+- Implement XAML overlays for Crash Recovery and Hardware Permissions (removing HTML injections).
 
-Privacy
-
-Goals:
-
-- Privacy Shields
-- Ad Blocking
-- Tracker Blocking
-- Third-Party Cookie Controls
-- Filter List Management
-
-Target:
-
-Provide a modern privacy-focused browsing experience.
+**Dependencies:** Phase 3
+**Status:** ⬜ Not Started
 
 ---
 
-# Version 0.6
+# Phase 5: Browser Capabilities & Portability
+**Goals:**
+- Implement Downloads management.
+- Implement `streamdockapp` Export / Import functionality (excluding cookies).
+- Settings UI adjustments.
 
-Customization
-
-Goals:
-
-- Themes
-- SteamGridDB
-- AI Artwork
-- Better Card Customization
-- Custom Layouts
-
-Target:
-
-Allow users to personalize StreamDock.
-
----
-
-# Version 0.7
-
-Productivity
-
-Goals:
-
-- Command Palette
-- Keyboard Shortcuts
-- Widgets
-- Quick Launch
-- Multi-Window Support
-
-Target:
-
-Improve workflow efficiency.
-
----
-
-# Version 0.8
-
-Connectivity
-
-Goals:
-
-- Cloud Sync
-- Account Support (Optional)
-- Multi-PC Synchronization
-
-Target:
-
-Seamless usage across devices.
-
----
-
-# Version 0.9
-
-Integrations
-
-Goals:
-
-- OBS Studio
-- Discord Rich Presence
-- Plugin System
-- External Integrations
-
-Target:
-
-Expand StreamDock beyond a launcher.
-
----
-
-# Version 1.0
-
-Stable Public Release
-
-Goals:
-
-- Stable
-- Well Documented
-- High Performance
-- Production Ready
-- Public Release
-
-Target:
-
-A polished application suitable for public distribution.
+**Dependencies:** Phase 4
+**Status:** ⬜ Not Started
 
 ---
 
 # Long-Term Vision
+After Phase 5, development will shift towards Version 0.2 and beyond:
+- Cloud Sync
+- SteamGridDB / AI Artwork integration
+- Privacy Shields & Ad Blocking
+- Plugin System
 
-After Version 1.0, development should focus on:
+---
 
-- Community Feedback
-- Plugin Ecosystem
-- Additional Metadata Providers
-- Better Privacy Features
-- Performance Optimizations
-- Platform Improvements
+# Phase 6: Browser Profiles
+**Goals:**
+- Implement 1:N Application-to-Profile linking.
+- Refactor EF Core mappings and run successful SQLite migration.
+- Safely extract Browser Profile creation to `IBrowserProfileService`.
 
-The roadmap should evolve naturally without compromising the core philosophy of StreamDock.
+**Dependencies:** Phase 5
+**Status:** ✅ Completed
+
+---
+
+# Phase 7: Browser Foundation
+**Goals:**
+- Decouple Browser UI (WebView2) from state orchestration.
+- Implement Engine Abstractions (`IBrowserEngine`).
+- Enable multiple independent tab contexts `BrowserTabViewModel`.
+- Pool isolated `CoreWebView2Environment` objects based on Active Profile.
+
+**Dependencies:** Phase 6
+**Status:** ✅ Completed

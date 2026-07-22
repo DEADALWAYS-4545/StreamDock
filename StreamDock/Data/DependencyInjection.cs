@@ -18,18 +18,31 @@ namespace StreamDock.Data
 
             // Register Navigation
             services.AddSingleton<INavigationService, NavigationService>();
+            services.AddSingleton<IDbContextAccessor, DbContextAccessor>();
 
             // Register Repositories as Transient as recommended
             services.AddTransient<IAppRepository, AppRepository>();
             services.AddTransient<IBrowserProfileRepository, BrowserProfileRepository>();
             services.AddTransient<IMetadataCacheRepository, MetadataCacheRepository>();
             services.AddTransient<ISettingRepository, SettingRepository>();
+            services.AddTransient<IFolderRepository, FolderRepository>();
 
             // Register Services
+            services.AddTransient<ITransactionService, TransactionService>();
             services.AddTransient<IAppCreationService, AppCreationService>();
+            services.AddTransient<IApplicationService, ApplicationService>();
+            services.AddTransient<IFolderManagementService, FolderManagementService>();
             services.AddTransient<IWebMetadataDiscoveryService, WebMetadataDiscoveryService>();
             services.AddSingleton<IImageCacheService, ImageCacheService>();
-            services.AddTransient<IBrowserService, BrowserService>();
+            services.AddSingleton<IBrowserEnvironmentManager, BrowserEnvironmentManager>();
+            services.AddTransient<IBrowserEngine, WebView2BrowserEngine>();
+            services.AddTransient<IBrowserProfileService, BrowserProfileService>();
+            services.AddSingleton<ISettingsService, SettingsService>();
+            services.AddSingleton<IThemeService, ThemeService>();
+            services.AddSingleton<IDispatcherService, DispatcherService>();
+
+            // Register ViewModels
+            services.AddTransient<StreamDock.ViewModels.SettingsViewModel>();
 
             return services;
         }
