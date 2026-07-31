@@ -12,7 +12,7 @@ This document is updated throughout development.
 
 # Current Version
 
-v0.1.0
+v0.8.0
 
 ---
 
@@ -52,6 +52,7 @@ Public Release: ⬜ Not Started
 ✅ Internal Navigation (NavigationService and Frame management)
 ✅ Logging System (Permanent file-based debug.log)
 ✅ Settings System (Theme, Default Zoom, Clear Cache, Developer tools, About page)
+✅ Browser Workspace UI (Responsive toolbar, Application Launcher, Address Bar, Overlays)
 
 ---
 
@@ -103,7 +104,7 @@ Multiple Windows
 
 # Current Focus
  
-Phase 0 Foundation Cleanup is complete. Transitioning to Phase 1 Database implementation.
+Phase 8 Browser Workspace UI is complete. Transitioning to Phase 9 Browser Tabbing.
  
 ---
  
@@ -131,7 +132,7 @@ main
  
 Latest Version:
  
-v0.1.0
+v0.8.0
  
 Latest Commit:
  
@@ -141,7 +142,7 @@ Pushed to origin (main)
  
 # Next Milestone
  
-Phase 1: Database & Persistence (Adding Folders, Pinned Ordering).
+Phase 9: Browser Tabbing.
 
 ---
 

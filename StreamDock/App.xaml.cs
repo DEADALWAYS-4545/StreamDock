@@ -10,7 +10,6 @@ using Microsoft.EntityFrameworkCore;
 #if DEBUG
 using StreamDock.Diagnostics;
 #endif
-using StreamDock.Diagnostics;
 
 namespace StreamDock
 {
@@ -49,6 +48,7 @@ namespace StreamDock
                     services.AddTransient<HomeViewModel>();
                     services.AddTransient<AppDialogViewModel>();
                     services.AddTransient<MoveToFolderViewModel>();
+                    services.AddTransient<AppLauncherViewModel>();
                     services.AddTransient<CreateFolderViewModel>();
                     services.AddTransient<BrowserExperienceViewModel>();
                     services.AddTransient<BrowserTabViewModel>();

@@ -297,14 +297,8 @@ Developer mode is accessed via `F12`, the More Menu, or "Inspect" in the Context
 - **Memory:** Single Window Model ensures total app footprint rarely exceeds 500MB.
 - **Accessibility:** `Tab` moves focus sequentially through the Toolbar buttons before diving into the web content. High Contrast themes are respected.
 
-## 20. Implementation Phases
-**Phase 1: Toolbar & Navigation Refinement**
-- Update `BrowserPage.xaml` for Left/Center/Right layout, Zoom, and Address Bar.
-- Standardize Error XAML and remove HTML injection.
+## 20. Implementation Status
+**Project Phase:** Phase 8 – Browser Workspace UI
+**Status:** ✅ Completed
 
-**Phase 2: Application Launcher & Switching**
-- Build the overlay Flyout (`Ctrl+K`).
-- Wire up Single Window Model switching logic to safely tear down and rebuild environments without locking profiles.
-
-**Phase 3: Advanced Interception**
-- Implement Context Menu stripping, External Protocol routing, Downloads UI, modifier clicks, and Permission Flyouts via WebView2 APIs.
+All UI features, overlay interception, Waffle menus, error handling, and toolbar layouts specified in this document were successfully implemented in Phase 8 of the StreamDock Roadmap.

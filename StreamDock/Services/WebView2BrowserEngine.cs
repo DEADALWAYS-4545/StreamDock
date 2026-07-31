@@ -20,6 +20,24 @@ namespace StreamDock.Services
         public event EventHandler<(bool CanGoBack, bool CanGoForward)>? HistoryChanged;
         public event EventHandler<string>? NavigationStarting;
         public event EventHandler<BrowserErrorState?>? NavigationCompleted;
+        public event EventHandler<BrowserPermissionRequestedEventArgs>? PermissionRequested;
+        public event EventHandler<double>? ZoomFactorChanged;
+
+        private double _zoomFactor = 1.0;
+        public double ZoomFactor
+        {
+            get => _zoomFactor;
+            set
+            {
+                _zoomFactor = value;
+                if (_webView?.CoreWebView2 != null)
+                {
+                    // Fallback to JS since WinUI 3 WebView2 doesn't expose ZoomFactor natively in this SDK version
+                    _ = _webView.CoreWebView2.ExecuteScriptAsync($"document.body.style.zoom = '{_zoomFactor}';");
+                    ZoomFactorChanged?.Invoke(this, _zoomFactor);
+                }
+            }
+        }
 
         public WebView2BrowserEngine(IBrowserEnvironmentManager environmentManager)
         {
@@ -49,6 +67,10 @@ namespace StreamDock.Services
                 _webView.CoreWebView2.DocumentTitleChanged += CoreWebView2_DocumentTitleChanged;
                 _webView.CoreWebView2.HistoryChanged += CoreWebView2_HistoryChanged;
                 _webView.CoreWebView2.NavigationCompleted += CoreWebView2_NavigationCompleted;
+                _webView.CoreWebView2.PermissionRequested += CoreWebView2_PermissionRequested;
+                
+                // WebView2 ZoomFactor is a property on WebView2 directly, so we can hook the control's property changed if needed.
+                // However, the easiest way to observe it in WinUI is using RegisterPropertyChangedCallback on WebView2.ZoomFactorProperty
             }
             catch (Exception ex)
             {
@@ -119,6 +141,7 @@ namespace StreamDock.Services
                     _webView.CoreWebView2.DocumentTitleChanged -= CoreWebView2_DocumentTitleChanged;
                     _webView.CoreWebView2.HistoryChanged -= CoreWebView2_HistoryChanged;
                     _webView.CoreWebView2.NavigationCompleted -= CoreWebView2_NavigationCompleted;
+                    _webView.CoreWebView2.PermissionRequested -= CoreWebView2_PermissionRequested;
                     
                     if (_initializedHandler != null)
                         _webView.CoreWebView2Initialized -= _initializedHandler;
@@ -179,6 +202,18 @@ namespace StreamDock.Services
             {
                 NavigationCompleted?.Invoke(this, null);
             }
+        }
+
+        private void CoreWebView2_PermissionRequested(object? sender, CoreWebView2PermissionRequestedEventArgs e)
+        {
+            // Defer the decision to the UI layer
+            var deferral = e.GetDeferral();
+            
+            PermissionRequested?.Invoke(this, new BrowserPermissionRequestedEventArgs(e.Uri, e.PermissionKind.ToString(), allow => 
+            {
+                e.State = allow ? CoreWebView2PermissionState.Allow : CoreWebView2PermissionState.Deny;
+                deferral.Complete();
+            }));
         }
     }
 }

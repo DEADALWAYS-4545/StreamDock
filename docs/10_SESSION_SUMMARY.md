@@ -12,7 +12,7 @@ Update this document at the end of every completed feature.
 
 # Current Version
 
-v0.1.0
+v0.8.0
 
 ---
 

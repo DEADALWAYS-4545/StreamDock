@@ -31,6 +31,18 @@ namespace StreamDock.ViewModels
         [ObservableProperty]
         private BrowserErrorState _errorState = BrowserErrorState.None;
 
+        public double ZoomFactor
+        {
+            get => Engine.ZoomFactor;
+            set
+            {
+                Engine.ZoomFactor = value;
+                OnPropertyChanged();
+            }
+        }
+
+        public event EventHandler<BrowserPermissionRequestedEventArgs>? PermissionRequested;
+
         public BrowserTabViewModel(IBrowserEngine browserEngine, ISearchProviderService searchProvider)
         {
             Engine = browserEngine;
@@ -41,6 +53,7 @@ namespace StreamDock.ViewModels
             Engine.HistoryChanged += OnEngineHistoryChanged;
             Engine.NavigationStarting += OnEngineNavigationStarting;
             Engine.NavigationCompleted += OnEngineNavigationCompleted;
+            Engine.PermissionRequested += OnEnginePermissionRequested;
         }
 
 
@@ -75,6 +88,15 @@ namespace StreamDock.ViewModels
         [RelayCommand]
         public void Stop() => Engine.Stop();
 
+        [RelayCommand]
+        public void ZoomIn() => ZoomFactor = Math.Min(ZoomFactor + 0.1, 5.0);
+
+        [RelayCommand]
+        public void ZoomOut() => ZoomFactor = Math.Max(ZoomFactor - 0.1, 0.2);
+
+        [RelayCommand]
+        public void ResetZoom() => ZoomFactor = 1.0;
+
         public void Cleanup()
         {
             Engine.SourceChanged -= OnEngineSourceChanged;
@@ -82,6 +104,7 @@ namespace StreamDock.ViewModels
             Engine.HistoryChanged -= OnEngineHistoryChanged;
             Engine.NavigationStarting -= OnEngineNavigationStarting;
             Engine.NavigationCompleted -= OnEngineNavigationCompleted;
+            Engine.PermissionRequested -= OnEnginePermissionRequested;
             Engine.Cleanup();
         }
 
@@ -114,6 +137,11 @@ namespace StreamDock.ViewModels
             {
                 ErrorState = errorState.Value;
             }
+        }
+
+        private void OnEnginePermissionRequested(object? sender, BrowserPermissionRequestedEventArgs e)
+        {
+            PermissionRequested?.Invoke(this, e);
         }
     }
 }

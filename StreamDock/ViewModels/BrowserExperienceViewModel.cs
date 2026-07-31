@@ -19,6 +19,8 @@ namespace StreamDock.ViewModels
         private readonly IBrowserStateService _browserStateService;
         private readonly IBrowserTabFactory _tabFactory;
 
+        public AppLauncherViewModel AppLauncher { get; }
+
         [ObservableProperty]
         private AppModel? _app;
 
@@ -41,13 +43,39 @@ namespace StreamDock.ViewModels
         private BrowserTabViewModel? _activeTab;
 
         [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(IsTitleVisible))]
         private bool _isAddressBarVisible;
+
+        public bool IsTitleVisible => !IsAddressBarVisible;
+
+        private bool _isFullscreen;
+        public bool IsFullscreen
+        {
+            get => _isFullscreen;
+            set
+            {
+                if (SetProperty(ref _isFullscreen, value))
+                {
+                    OnPropertyChanged(nameof(IsToolbarVisible));
+                }
+            }
+        }
+
+        private BrowserPermissionRequestedEventArgs? _currentPermissionRequest;
+        public BrowserPermissionRequestedEventArgs? CurrentPermissionRequest
+        {
+            get => _currentPermissionRequest;
+            set => SetProperty(ref _currentPermissionRequest, value);
+        }
 
         public string CurrentUrl => ActiveTab?.CurrentUrl ?? string.Empty;
         public string PageTitle => ActiveTab?.PageTitle ?? string.Empty;
         public bool CanGoBack => ActiveTab?.CanGoBack ?? false;
         public bool CanGoForward => ActiveTab?.CanGoForward ?? false;
         public bool IsLoading => ActiveTab?.IsLoading ?? false;
+        public double ZoomFactor => ActiveTab?.ZoomFactor ?? 1.0;
+        
+        public bool IsToolbarVisible => !IsFullscreen;
         
         public Microsoft.UI.Xaml.Visibility ErrorVisibility => (ActiveTab?.ErrorState ?? BrowserErrorState.None) != BrowserErrorState.None ? Microsoft.UI.Xaml.Visibility.Visible : Microsoft.UI.Xaml.Visibility.Collapsed;
         public Microsoft.UI.Xaml.Visibility RefreshVisibility => !IsLoading ? Microsoft.UI.Xaml.Visibility.Visible : Microsoft.UI.Xaml.Visibility.Collapsed;
@@ -79,12 +107,14 @@ namespace StreamDock.ViewModels
             IAppRepository appRepository,
             INavigationService navigationService,
             IBrowserStateService browserStateService,
-            IBrowserTabFactory tabFactory)
+            IBrowserTabFactory tabFactory,
+            AppLauncherViewModel appLauncher)
         {
             _appRepository = appRepository;
             _navigationService = navigationService;
             _browserStateService = browserStateService;
             _tabFactory = tabFactory;
+            AppLauncher = appLauncher;
         }
 
         public async Task InitializeAsync(Guid appId, CancellationToken cancellationToken = default)
@@ -111,6 +141,9 @@ namespace StreamDock.ViewModels
                 Tabs.Add(tab);
                 ActiveTab = tab;
 
+                // Preload waffle menu data
+                _ = AppLauncher.LoadDataAsync(cancellationToken);
+
                 // Wait for the View to attach a WebView2 control via a method call (e.g. InitializeTabAsync on view)
             }
             catch (Exception ex)
@@ -122,10 +155,22 @@ namespace StreamDock.ViewModels
         partial void OnActiveTabChanged(BrowserTabViewModel? oldValue, BrowserTabViewModel? newValue)
         {
             if (oldValue != null)
+            {
                 oldValue.PropertyChanged -= ActiveTab_PropertyChanged;
+                oldValue.PermissionRequested -= ActiveTab_PermissionRequested;
+            }
             
             if (newValue != null)
+            {
                 newValue.PropertyChanged += ActiveTab_PropertyChanged;
+                newValue.PermissionRequested += ActiveTab_PermissionRequested;
+            }
+        }
+
+        private void ActiveTab_PermissionRequested(object? sender, BrowserPermissionRequestedEventArgs e)
+        {
+            // Bubble to UI thread if necessary, assuming already on UI thread
+            CurrentPermissionRequest = e;
         }
 
         private void ActiveTab_PropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -163,6 +208,10 @@ namespace StreamDock.ViewModels
                 OnPropertyChanged(nameof(ErrorVisibility));
                 OnPropertyChanged(nameof(ErrorTitle));
                 OnPropertyChanged(nameof(ErrorDescription));
+            }
+            else if (e.PropertyName == nameof(BrowserTabViewModel.ZoomFactor))
+            {
+                OnPropertyChanged(nameof(ZoomFactor));
             }
         }
 
@@ -212,6 +261,18 @@ namespace StreamDock.ViewModels
         public void Stop() => ActiveTab?.Stop();
 
         [RelayCommand]
+        public void ZoomIn() => ActiveTab?.ZoomIn();
+
+        [RelayCommand]
+        public void ZoomOut() => ActiveTab?.ZoomOut();
+
+        [RelayCommand]
+        public void ResetZoom() => ActiveTab?.ResetZoom();
+
+        [RelayCommand]
+        public void ToggleFullscreen() => IsFullscreen = !IsFullscreen;
+
+        [RelayCommand]
         public void NavigateToUrl(string? optionalUrl = null)
         {
             var target = optionalUrl ?? CurrentUrl;
@@ -259,11 +320,22 @@ namespace StreamDock.ViewModels
             }
         }
 
+        [RelayCommand]
+        public void ResolvePermission(bool allow)
+        {
+            if (CurrentPermissionRequest != null)
+            {
+                CurrentPermissionRequest.Resolve(allow);
+                CurrentPermissionRequest = null;
+            }
+        }
+
         public void Cleanup()
         {
             if (ActiveTab != null)
             {
                 ActiveTab.PropertyChanged -= ActiveTab_PropertyChanged;
+                ActiveTab.PermissionRequested -= ActiveTab_PermissionRequested;
             }
 
             foreach (var tab in Tabs)
