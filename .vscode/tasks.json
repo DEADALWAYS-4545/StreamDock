@@ -2,40 +2,41 @@
     "version": "2.0.0",
     "tasks": [
         {
-            "label": "build",
-            "command": "dotnet",
-            "type": "process",
+            "label": "cargo-build",
+            "type": "shell",
+            "command": "cargo",
             "args": [
                 "build",
-                "${workspaceFolder}/StreamDock/StreamDock.csproj",
-                "/property:GenerateFullPaths=true",
-                "/consoleloggerparameters:NoSummary;ForceNoAlign"
+                "--manifest-path",
+                "${workspaceFolder}/streamdock-rs/Cargo.toml"
             ],
-            "problemMatcher": "$msCompile"
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            }
         },
         {
-            "label": "publish",
-            "command": "dotnet",
-            "type": "process",
+            "label": "cargo-build-release",
+            "type": "shell",
+            "command": "cargo",
             "args": [
-                "publish",
-                "${workspaceFolder}/StreamDock/StreamDock.csproj",
-                "/property:GenerateFullPaths=true",
-                "/consoleloggerparameters:NoSummary;ForceNoAlign"
+                "build",
+                "--release",
+                "--manifest-path",
+                "${workspaceFolder}/streamdock-rs/Cargo.toml"
             ],
-            "problemMatcher": "$msCompile"
+            "group": "build"
         },
         {
-            "label": "watch",
-            "command": "dotnet",
-            "type": "process",
+            "label": "cargo-test",
+            "type": "shell",
+            "command": "cargo",
             "args": [
-                "watch",
-                "run",
-                "--project",
-                "${workspaceFolder}/StreamDock/StreamDock.csproj"
+                "test",
+                "--manifest-path",
+                "${workspaceFolder}/streamdock-rs/Cargo.toml"
             ],
-            "problemMatcher": "$msCompile"
+            "group": "test"
         }
     ]
 }

@@ -31,8 +31,9 @@ Every change should improve the project instead of creating technical debt.
 
 # Technology Stack
 
-Always use:
+Always use Windows-native stacks:
 
+Primary (C# / WinUI 3 — `StreamDock/`):
 - C#
 - .NET 10
 - WinUI 3
@@ -41,6 +42,12 @@ Always use:
 - Dependency Injection
 - SQLite
 - WebView2
+
+Native Rust (`streamdock-rs/`):
+- Rust
+- `windows` (`windows-rs`) + Win32 / GPU-accelerated native rendering (`eframe`/`egui` + `wgpu`)
+- `webview2-com` (native WebView2 child HWND)
+- `rusqlite` (SQLite)
 
 Do NOT use:
 

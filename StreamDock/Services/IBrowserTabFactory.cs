@@ -1,9 +1,0 @@
-﻿using StreamDock.ViewModels;
-
-namespace StreamDock.Services
-{
-    public interface IBrowserTabFactory
-    {
-        BrowserTabViewModel CreateTab();
-    }
-}

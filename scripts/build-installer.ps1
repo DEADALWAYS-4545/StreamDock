@@ -1,0 +1,149 @@
+<#
+.SYNOPSIS
+    Builds the release binary for StreamDock and compiles the Inno Setup Windows installer.
+
+.DESCRIPTION
+    1. Reads [package].version from streamdock-rs/Cargo.toml (or uses -VersionOverride).
+    2. Runs `cargo build --release --manifest-path streamdock-rs/Cargo.toml` (unless -SkipBuild).
+    3. Compiles `installer/StreamDock.iss` via ISCC.exe into `dist/StreamDock-Setup-<version>.exe`.
+    4. Copies a versionless `dist/StreamDock-Setup.exe` and writes a `.sha256` checksum file.
+
+.EXAMPLE
+    .\scripts\build-installer.ps1
+    .\scripts\build-installer.ps1 -SkipBuild
+#>
+[CmdletBinding()]
+param(
+    [switch]$SkipBuild,
+    [string]$VersionOverride = ""
+)
+
+Set-StrictMode -Version Latest
+$ErrorActionPreference = "Stop"
+
+$RepoRoot = Split-Path -Parent $PSScriptRoot
+Push-Location $RepoRoot
+try {
+    $CargoTomlPath = Join-Path $RepoRoot "streamdock-rs\Cargo.toml"
+
+    # 1. Extract version from streamdock-rs/Cargo.toml (or use -VersionOverride for CI beta tags)
+    if ($VersionOverride -ne "") {
+        $Version = $VersionOverride.Trim().TrimStart('v', 'V')
+    } else {
+        $cargoToml = Get-Content -Path $CargoTomlPath -Raw
+        if ($cargoToml -notmatch '(?m)^version\s*=\s*"([^"]+)"') {
+            throw "Could not determine [package].version from streamdock-rs/Cargo.toml"
+        }
+        $Version = $Matches[1]
+    }
+
+    # Windows PE VersionInfoVersion requires numeric A.B.C.D (strip any -beta.N suffix).
+    $coreVersion = ($Version -split '[-+]')[0]
+    $coreParts = $coreVersion -split '\.'
+    $vMaj = if ($coreParts.Length -ge 1) { [int]$coreParts[0] } else { 0 }
+    $vMin = if ($coreParts.Length -ge 2) { [int]$coreParts[1] } else { 0 }
+    $vPat = if ($coreParts.Length -ge 3) { [int]$coreParts[2] } else { 0 }
+    $vBld = 0
+    if ($Version -match '-beta\.(\d+)') {
+        $vBld = [int]$Matches[1]
+    }
+    $NumericVersion = "$vMaj.$vMin.$vPat.$vBld"
+    Write-Host "==> StreamDock version: $Version (PE: $NumericVersion)" -ForegroundColor Cyan
+
+    # 2. Build standalone release binary (auto-initializing MSVC env if link.exe/rc.exe aren't in PATH)
+    if (-not $SkipBuild) {
+        Write-Host "==> Building release binary (streamdock-rs)..." -ForegroundColor Cyan
+        $hasVc = (Get-Command link.exe -ErrorAction SilentlyContinue) -and (Get-Command rc.exe -ErrorAction SilentlyContinue)
+        if ($hasVc) {
+            cargo build --release --manifest-path $CargoTomlPath
+        } else {
+            $vcvarsCandidates = @(
+                "C:\Program Files\Microsoft Visual Studio\18\Community\VC\Auxiliary\Build\vcvars64.bat",
+                "C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvars64.bat",
+                "C:\Program Files\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvars64.bat",
+                "C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvars64.bat"
+            )
+            $vcvars = $vcvarsCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+            if ($vcvars) {
+                cmd /c "`"$vcvars`" && cargo build --release --manifest-path `"$CargoTomlPath`""
+            } else {
+                cargo build --release --manifest-path $CargoTomlPath
+            }
+        }
+        if ($LASTEXITCODE -ne 0) {
+            throw "cargo build --release failed with exit code $LASTEXITCODE"
+        }
+    }
+
+    $ReleaseExe = Join-Path $RepoRoot "streamdock-rs\target\release\streamdock-rs.exe"
+    if (-not (Test-Path $ReleaseExe)) {
+        throw "Release binary not found at $ReleaseExe. Run without -SkipBuild first."
+    }
+
+    # 3. Locate Inno Setup Compiler (ISCC.exe)
+    $IsccPath = $null
+    $cmd = Get-Command iscc -ErrorAction SilentlyContinue
+    if ($cmd) {
+        $IsccPath = $cmd.Source
+    } else {
+        $candidates = @(
+            "C:\Program Files (x86)\Inno Setup 6\ISCC.exe",
+            "C:\Program Files\Inno Setup 6\ISCC.exe",
+            "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe"
+        )
+        foreach ($candidate in $candidates) {
+            if (Test-Path $candidate) {
+                $IsccPath = $candidate
+                break
+            }
+        }
+    }
+
+    if (-not $IsccPath) {
+        throw "Inno Setup 6 compiler (ISCC.exe) not found. Install via: winget install JRSoftware.InnoSetup"
+    }
+    Write-Host "==> Using ISCC: $IsccPath" -ForegroundColor Cyan
+
+    # 4. Ensure output directory exists and compile installer
+    $DistDir = Join-Path $RepoRoot "dist"
+    if (-not (Test-Path $DistDir)) {
+        New-Item -ItemType Directory -Path $DistDir | Out-Null
+    }
+
+    $IssPath = Join-Path $RepoRoot "installer\StreamDock.iss"
+    Write-Host "==> Compiling installer..." -ForegroundColor Cyan
+    & $IsccPath "/DMyAppVersion=$Version" "/DMyAppNumericVersion=$NumericVersion" $IssPath
+    if ($LASTEXITCODE -ne 0) {
+        throw "ISCC failed with exit code $LASTEXITCODE"
+    }
+
+    $SetupExe = Join-Path $DistDir "StreamDock-Setup-$Version.exe"
+    if (-not (Test-Path $SetupExe)) {
+        throw "Expected installer output not found at $SetupExe"
+    }
+
+    $LatestSetupExe = Join-Path $DistDir "StreamDock-Setup.exe"
+    Copy-Item -Path $SetupExe -Destination $LatestSetupExe -Force
+
+    # 5. Compute and save SHA-256 checksum
+    $HashInfo = Get-FileHash -Path $SetupExe -Algorithm SHA256
+    $ChecksumLine = "$($HashInfo.Hash.ToLowerInvariant())  $(Split-Path -Leaf $SetupExe)"
+    $ChecksumFile = "$SetupExe.sha256"
+    Set-Content -Path $ChecksumFile -Value $ChecksumLine -Encoding ASCII
+
+    $SizeBytes = (Get-Item $SetupExe).Length
+    $SizeMB = [math]::Round($SizeBytes / 1MB, 2)
+
+    Write-Host ""
+    Write-Host "==> Installer built successfully!" -ForegroundColor Green
+    Write-Host "    Installer : $SetupExe ($SizeMB MB / $SizeBytes bytes)"
+    Write-Host "    Latest    : $LatestSetupExe"
+    Write-Host "    SHA-256   : $($HashInfo.Hash.ToLowerInvariant())"
+    Write-Host "    Checksum  : $ChecksumFile"
+    Write-Host ""
+    Write-Host "Verify on another Windows PC with:" -ForegroundColor DarkGray
+    Write-Host "    Get-FileHash -Algorithm SHA256 '$((Split-Path -Leaf $SetupExe))'" -ForegroundColor DarkGray
+}
+finally {
+    Pop-Location
+}
